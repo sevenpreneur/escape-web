@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { uploadToStorage } from '@/lib/supabase';
+import { uploadToStorage } from '@/lib/storage';
 import { getHeroEventDataAdmin, saveHeroEventData } from '@/app/admin/data-actions';
 
 interface HeroEventData {

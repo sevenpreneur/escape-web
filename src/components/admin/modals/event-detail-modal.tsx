@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
-import { uploadToStorage } from '@/lib/supabase';
+import { uploadToStorage } from '@/lib/storage';
 import { ModalWrapper, ModalFooter, Field, ImageThumb, FileButton } from './hero-event-modal';
 import { getEventDetailDataAdmin, saveEventDetailData } from '@/app/admin/data-actions';
 
