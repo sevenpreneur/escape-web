@@ -2,15 +2,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { uploadToStorage } from '@/lib/storage';
 import { ModalWrapper, ModalFooter, Field, FileButton } from './hero-event-modal';
-import { getPromotionalBannerDataAdmin, savePromotionalBannerData } from '@/app/admin/data-actions';
+import { useTRPCClient } from '@/trpc/client';
 
 interface BannerData {
   id?: number;
-  foto_url?: string;
-  headline?: string;
-  deskripsi?: string;
-  teks_button?: string;
-  url_button?: string;
+  foto_url?: string | null;
+  headline?: string | null;
+  deskripsi?: string | null;
+  teks_button?: string | null;
+  url_button?: string | null;
 }
 
 interface Props {
@@ -19,6 +19,7 @@ interface Props {
 }
 
 export default function PromotionalBannerModal({ onClose, onSaved }: Props) {
+  const trpcClient = useTRPCClient();
   const [data, setData] = useState<BannerData>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -27,11 +28,11 @@ export default function PromotionalBannerModal({ onClose, onSaved }: Props) {
   const [file, setFile] = useState<File | null>(null);
 
   useEffect(() => {
-    getPromotionalBannerDataAdmin().then((row) => {
+    trpcClient.read.bannerAdmin.query().then((row) => {
       if (row) { setData(row); setPreview(row.foto_url || null); }
       setLoading(false);
     });
-  }, []);
+  }, [trpcClient]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -48,9 +49,19 @@ export default function PromotionalBannerModal({ onClose, onSaved }: Props) {
       if (url) fotoUrl = url;
     }
 
-    const payload = { ...data, foto_url: fotoUrl };
     try {
-      await savePromotionalBannerData(payload);
+      const payload = {
+        foto_url: fotoUrl ?? null,
+        headline: data.headline ?? null,
+        deskripsi: data.deskripsi ?? null,
+        teks_button: data.teks_button ?? null,
+        url_button: data.url_button ?? null,
+      };
+      if (data.id) {
+        await trpcClient.update.banner.mutate({ ...payload, id: data.id });
+      } else {
+        await trpcClient.create.banner.mutate(payload);
+      }
       onSaved?.();
       onClose();
     } catch (err) {

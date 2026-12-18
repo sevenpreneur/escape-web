@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import ClientShell from "@/components/ui/client-shell";
+import { TRPCReactProvider } from "@/trpc/client";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,7 +34,9 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://www.youtube.com" />
       </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <ClientShell>{children}</ClientShell>
+        <TRPCReactProvider>
+          <ClientShell>{children}</ClientShell>
+        </TRPCReactProvider>
       </body>
     </html>
   );

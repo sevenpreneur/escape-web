@@ -1,11 +1,13 @@
 "use server";
 import { auth } from '@/lib/auth/server';
-import { query } from '@/lib/db';
+import { prisma } from '@/lib/db';
 
 export async function loginAdmin(email: string, password: string) {
   // 1. Verify the email exists in the admin_users allowlist (Neon)
-  const { rows } = await query('SELECT * FROM admin_users WHERE email = $1 LIMIT 1', [email]);
-  const adminUser = rows[0];
+  const adminUser = await prisma.admin_users.findUnique({
+    where: { email },
+    select: { id: true },
+  });
 
   if (!adminUser) {
     return { success: false, error: "Email not authorized as admin." };

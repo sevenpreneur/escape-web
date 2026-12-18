@@ -47,3 +47,6 @@ public/videos/*.mp4
 
 # MCP config
 .mcp.json
+
+# prisma generated client
+/src/generated/prisma

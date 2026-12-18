@@ -1,18 +1,14 @@
-import { createUploadURL } from "@/app/admin/storage-actions";
+import { trpcVanillaClient } from "@/trpc/client";
 import type { StorageFolder } from "./storage-folders";
 
 export async function uploadToStorage(file: File, folder: StorageFolder): Promise<string | null> {
   try {
-    const result = await createUploadURL({
+    const result = await trpcVanillaClient.create.uploadURL.mutate({
       folder,
       contentType: file.type,
       extension: file.name.split(".").pop() ?? "",
       size: file.size,
     });
-    if ("error" in result) {
-      console.error("Storage upload error:", result.error);
-      return null;
-    }
 
     const response = await fetch(result.uploadUrl, {
       method: "PUT",

@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum event_type_enum {
+  offline
+  online
+  hybrid
+}
+
+enum event_status_enum {
+  draft
+  upcoming
+  live
+  ended
+  cancelled
+}
+
+model admin_users {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String   @unique
+  created_at DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model events {
+  id          String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug        String            @unique
+  title       String
+  category    String?
+  type        event_type_enum   @default(offline)
+  status      event_status_enum @default(draft)
+  description String?
+  poster_url  String?
+  location    String?
+  start_at    DateTime          @db.Timestamptz(6)
+  end_at      DateTime?         @db.Timestamptz(6)
+  timezone    String            @default("Asia/Jakarta")
+  capacity    Int?
+  cta_url     String?
+  is_featured Boolean           @default(false)
+  created_at  DateTime          @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime          @default(now()) @db.Timestamptz(6)
+
+  hero_event_data hero_event_data[]
+
+  @@index([status, start_at(sort: Desc)], map: "events_status_start_at_idx")
+}
+
+model hero_event_data {
+  id                   Int       @id @default(autoincrement())
+  page_context         String    @unique
+  event_id             String?   @db.Uuid
+  background_photo_url String?
+  teks_logo            String?
+  teks_judul           String?
+  png_image_url        String?
+  teks_detail          String?
+  button1_text         String?
+  button1_url          String?
+  button2_text         String?
+  button2_url          String?
+  updated_at           DateTime? @default(now()) @db.Timestamptz(6)
+
+  event events? @relation(fields: [event_id], references: [id], onDelete: SetNull, onUpdate: NoAction)
+}
+
+model merchandise_items {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  foto_url    String?
+  nama_produk String?
+  kategori    String?
+  harga       String?
+  order_index Int?      @default(0)
+  is_active   Boolean?  @default(true)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model playlist_items {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  nama_playlist       String?
+  youtube_playlist_id String?
+  category            String?
+  duration            String?
+  deskripsi           String?
+  thumbnail_url       String?
+  order_index         Int?      @default(0)
+  is_active           Boolean?  @default(true)
+  updated_at          DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model promotional_banner_data {
+  id          Int       @id @default(autoincrement())
+  foto_url    String?
+  headline    String?
+  deskripsi   String?
+  teks_button String?
+  url_button  String?
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+}

@@ -1,18 +1,15 @@
 import Image from "next/image";
 import { InfiniteScrollGallery } from "../ui/infinite-gallery";
-import { getHeroEventData, getEventDetailData } from "@/lib/queries";
+import { getHeroEventData } from "@/lib/queries";
 
 export default async function Hero() {
-  const [data, eventDetail] = await Promise.all([
-    getHeroEventData('dashboard'),
-    getEventDetailData(),
-  ]);
+  const data = await getHeroEventData('dashboard');
 
   const bgUrl = data?.background_photo_url || '/images/hero3.png';
-  const mobileBgUrl = eventDetail?.poster_event_url || bgUrl;
+  const mobileBgUrl = data?.event_poster_url || bgUrl;
   const pngUrl = data?.png_image_url || null;
   const button1Text = data?.button1_text || 'Buy Ticket';
-  const button1Url = data?.button1_url || 'https://drsn.me/escapemakassar2026';
+  const button1Url = data?.button1_url || data?.event_cta_url || 'https://drsn.me/escapemakassar2026';
   const button2Text = data?.button2_text || 'Check Details';
   const button2Url = data?.button2_url || '/offline';
 

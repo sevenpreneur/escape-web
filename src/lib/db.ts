@@ -1,13 +1,21 @@
-import { Pool } from 'pg';
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
+import { PrismaClient } from "@/generated/prisma/client";
 
-const globalForPg = globalThis as unknown as { pgPool?: Pool };
+const globalForPrisma = globalThis as unknown as {
+  pgPool?: Pool;
+  prisma?: PrismaClient;
+};
 
 export const pool =
-  globalForPg.pgPool ??
+  globalForPrisma.pgPool ??
   new Pool({ connectionString: process.env.DATABASE_URL, ssl: true });
 
-if (process.env.NODE_ENV !== 'production') globalForPg.pgPool = pool;
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({ adapter: new PrismaPg(pool) });
 
-export function query<T extends object = Record<string, unknown>>(text: string, params?: unknown[]) {
-  return pool.query<T>(text, params);
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.pgPool = pool;
+  globalForPrisma.prisma = prisma;
 }

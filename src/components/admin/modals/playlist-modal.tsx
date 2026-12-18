@@ -1,18 +1,18 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import { uploadToStorage } from '@/lib/storage';
-import { ModalWrapper, ModalFooter, Field, FileButton } from './hero-event-modal';
-import { getPlaylistItemAdmin, savePlaylistItem } from '@/app/admin/data-actions';
+import { ModalWrapper, ModalFooter, FileButton } from './hero-event-modal';
+import { useTRPCClient } from '@/trpc/client';
 
 interface PlaylistItem {
   id?: string;
-  nama_playlist?: string;
-  youtube_playlist_id?: string;
-  category?: string;
-  duration?: string;
-  deskripsi?: string;
-  thumbnail_url?: string;
-  order_index?: number;
+  nama_playlist?: string | null;
+  youtube_playlist_id?: string | null;
+  category?: string | null;
+  duration?: string | null;
+  deskripsi?: string | null;
+  thumbnail_url?: string | null;
+  order_index?: number | null;
 }
 
 interface Props {
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export default function PlaylistModal({ itemId, onClose, onSaved }: Props) {
+  const trpcClient = useTRPCClient();
   const [data, setData] = useState<PlaylistItem>({});
   const [loading, setLoading] = useState(!!itemId);
   const [saving, setSaving] = useState(false);
@@ -31,11 +32,11 @@ export default function PlaylistModal({ itemId, onClose, onSaved }: Props) {
 
   useEffect(() => {
     if (!itemId) return;
-    getPlaylistItemAdmin(itemId).then((row) => {
+    trpcClient.read.playlist.query({ id: itemId }).then((row) => {
       if (row) { setData(row); setThumbPreview(row.thumbnail_url || null); }
       setLoading(false);
     });
-  }, [itemId]);
+  }, [itemId, trpcClient]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -52,9 +53,21 @@ export default function PlaylistModal({ itemId, onClose, onSaved }: Props) {
       if (url) thumbUrl = url;
     }
 
-    const payload = { ...data, thumbnail_url: thumbUrl };
     try {
-      await savePlaylistItem(itemId, payload);
+      const payload = {
+        nama_playlist: data.nama_playlist ?? null,
+        youtube_playlist_id: data.youtube_playlist_id ?? null,
+        category: data.category ?? null,
+        duration: data.duration ?? null,
+        deskripsi: data.deskripsi ?? null,
+        thumbnail_url: thumbUrl ?? null,
+        order_index: data.order_index ?? 0,
+      };
+      if (itemId) {
+        await trpcClient.update.playlist.mutate({ ...payload, id: itemId });
+      } else {
+        await trpcClient.create.playlist.mutate(payload);
+      }
       onSaved?.();
       onClose();
     } catch (err) {

@@ -1,9 +1,13 @@
 "use client";
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import LogoIcon from '@/components/icons/logo';
 import { logoutAdmin } from '@/app/admin/actions';
-import { getMerchandiseItemsAdmin, getPlaylistItemsAdmin, deleteMerchandiseItem, deletePlaylistItem } from '@/app/admin/data-actions';
+import { useTRPC } from '@/trpc/client';
+import type { RouterOutputs } from '@/trpc/routers/_app';
+
+type EventRow = RouterOutputs['list']['events'][number];
 import HeroEventModal from './modals/hero-event-modal';
 import EventDetailModal from './modals/event-detail-modal';
 import MerchandiseModal from './modals/merchandise-modal';
@@ -20,16 +24,16 @@ interface ModalState {
   title?: string;
 }
 
-interface MerchItem { id: string; foto_url?: string; nama_produk?: string; kategori?: string; harga?: string; }
-interface PlaylistItem { id: string; thumbnail_url?: string; nama_playlist?: string; category?: string; duration?: string; }
+interface MerchItem { id: string; foto_url?: string | null; nama_produk?: string | null; kategori?: string | null; harga?: string | null; }
+interface PlaylistItem { id: string; thumbnail_url?: string | null; nama_playlist?: string | null; category?: string | null; duration?: string | null; }
 
 export default function AdminShell() {
   const router = useRouter();
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const [activePage, setActivePage] = useState<ActivePage>('dashboard');
   const [modal, setModal] = useState<ModalState>({ type: null });
   const [toast, setToast] = useState<string | null>(null);
-  const [merch, setMerch] = useState<MerchItem[]>([]);
-  const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -39,22 +43,27 @@ export default function AdminShell() {
     }
   }, [router]);
 
-  const loadMerch = useCallback(async () => {
-    const data = await getMerchandiseItemsAdmin();
-    if (data) setMerch(data as MerchItem[]);
-  }, []);
+  const { data: events = [] } = useQuery(trpc.list.events.queryOptions());
+  const { data: merch = [] } = useQuery(trpc.list.merchandiseItems.queryOptions());
+  const { data: playlist = [] } = useQuery(trpc.list.playlists.queryOptions());
 
-  const loadPlaylist = useCallback(async () => {
-    const data = await getPlaylistItemsAdmin();
-    if (data) setPlaylist(data as PlaylistItem[]);
-  }, []);
+  const deleteEventMutation = useMutation(
+    trpc.delete.event.mutationOptions({
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.list.events.queryKey() }),
+    })
+  );
 
-  useEffect(() => {
-    void (async () => {
-      await loadMerch();
-      await loadPlaylist();
-    })();
-  }, [loadMerch, loadPlaylist]);
+  const deleteMerchMutation = useMutation(
+    trpc.delete.merchandise.mutationOptions({
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.list.merchandiseItems.queryKey() }),
+    })
+  );
+
+  const deletePlaylistMutation = useMutation(
+    trpc.delete.playlist.mutationOptions({
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.list.playlists.queryKey() }),
+    })
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -63,8 +72,14 @@ export default function AdminShell() {
 
   const onSaved = (msg = 'Berhasil disimpan!') => {
     showToast(msg);
-    loadMerch();
-    loadPlaylist();
+    queryClient.invalidateQueries({ queryKey: trpc.list.events.queryKey() });
+    queryClient.invalidateQueries({ queryKey: trpc.list.merchandiseItems.queryKey() });
+    queryClient.invalidateQueries({ queryKey: trpc.list.playlists.queryKey() });
+  };
+
+  const handleDeleteEvent = async (id: string) => {
+    if (!confirm('Hapus event ini?')) return;
+    await deleteEventMutation.mutateAsync({ id });
   };
 
   const handleSignOut = async () => {
@@ -76,14 +91,12 @@ export default function AdminShell() {
 
   const deleteMerch = async (id: string) => {
     if (!confirm('Hapus item ini?')) return;
-    await deleteMerchandiseItem(id);
-    loadMerch();
+    await deleteMerchMutation.mutateAsync({ id });
   };
 
   const deletePlaylist = async (id: string) => {
     if (!confirm('Hapus playlist ini?')) return;
-    await deletePlaylistItem(id);
-    loadPlaylist();
+    await deletePlaylistMutation.mutateAsync({ id });
   };
 
   const pageTitles: Record<ActivePage, string> = {
@@ -132,8 +145,8 @@ export default function AdminShell() {
             collapsed={sidebarCollapsed && !mobileSidebarOpen}
             onClick={() => { setActivePage('dashboard'); closeMobileSidebar(); }}
             items={[
-              { label: 'Hero Event', onClick: () => { setActivePage('dashboard'); setModal({ type: 'hero-event', ctx: 'dashboard', title: 'UBAH HERO EVENT (DASHBOARD) - ONLINE PAGE' }); closeMobileSidebar(); } },
-              { label: 'Event Detail Section', onClick: () => { setActivePage('dashboard'); setModal({ type: 'event-detail', title: 'EVENT DETAIL SECTION' }); closeMobileSidebar(); } },
+              { label: 'Hero Event', onClick: () => { setActivePage('dashboard'); setModal({ type: 'hero-event', ctx: 'dashboard', title: 'UBAH HERO EVENT (DASHBOARD)' }); closeMobileSidebar(); } },
+              { label: 'Events', onClick: () => { setActivePage('dashboard'); closeMobileSidebar(); } },
               { label: 'Escape Official Merchandise', onClick: () => { setActivePage('dashboard'); closeMobileSidebar(); } },
             ]}
           />
@@ -221,9 +234,12 @@ export default function AdminShell() {
         <div className="flex-1 overflow-y-auto px-4 md:px-8 py-5 md:py-8">
           {activePage === 'dashboard' && (
             <DashboardView
+              events={events}
               merch={merch}
-              onEditHero={() => setModal({ type: 'hero-event', ctx: 'dashboard', title: 'UBAH HERO EVENT (DASHBOARD) - ONLINE PAGE' })}
-              onEditEventDetail={() => setModal({ type: 'event-detail', title: 'EVENT DETAIL SECTION' })}
+              onEditHero={() => setModal({ type: 'hero-event', ctx: 'dashboard', title: 'UBAH HERO EVENT (DASHBOARD)' })}
+              onAddEvent={() => setModal({ type: 'event-detail', title: 'TAMBAH EVENT' })}
+              onEditEvent={(id) => setModal({ type: 'event-detail', itemId: id, title: 'EDIT EVENT' })}
+              onDeleteEvent={handleDeleteEvent}
               onEditMerch={(id) => setModal({ type: 'merch', itemId: id, title: 'ESCAPE OFFICIAL MERCHANDISE SECTION' })}
               onAddMerch={() => setModal({ type: 'merch', title: 'TAMBAH MERCHANDISE' })}
               onDeleteMerch={deleteMerch}
@@ -254,6 +270,7 @@ export default function AdminShell() {
       )}
       {modal.type === 'event-detail' && (
         <EventDetailModal
+          itemId={modal.itemId}
           onClose={() => setModal({ type: null })}
           onSaved={() => onSaved()}
         />
@@ -333,10 +350,13 @@ function NavSection({ label, icon, active, collapsed, onClick, items }: {
   );
 }
 
-function DashboardView({ merch, onEditHero, onEditEventDetail, onEditMerch, onAddMerch, onDeleteMerch }: {
+function DashboardView({ events, merch, onEditHero, onAddEvent, onEditEvent, onDeleteEvent, onEditMerch, onAddMerch, onDeleteMerch }: {
+  events: EventRow[];
   merch: MerchItem[];
   onEditHero: () => void;
-  onEditEventDetail: () => void;
+  onAddEvent: () => void;
+  onEditEvent: (id: string) => void;
+  onDeleteEvent: (id: string) => void;
   onEditMerch: (id: string) => void;
   onAddMerch: () => void;
   onDeleteMerch: (id: string) => void;
@@ -356,24 +376,25 @@ function DashboardView({ merch, onEditHero, onEditEventDetail, onEditMerch, onAd
         </PreviewCard>
       </SectionBlock>
 
-      <SectionBlock title="Event Detail Section - Link to other page">
-        <PreviewCard onClick={onEditEventDetail}>
-          <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 p-4 bg-[#111] rounded-xl border border-white/8">
-            <div className="w-full sm:w-28 h-28 sm:aspect-square bg-[#1a1a1a] rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
-              <span className="text-[#444] text-xs">Poster</span>
+      <SectionBlock
+        title="Events"
+        action={<AddButton onClick={onAddEvent} label="Tambah Event" />}
+      >
+        <div className="grid grid-cols-1 gap-3">
+          {events.map(ev => (
+            <EventRowCard
+              key={ev.id}
+              item={ev}
+              onEdit={() => onEditEvent(ev.id)}
+              onDelete={() => onDeleteEvent(ev.id)}
+            />
+          ))}
+          {events.length === 0 && (
+            <div className="text-center py-12 text-[#444] text-sm border border-dashed border-white/10 rounded-xl">
+              Belum ada event. Klik &quot;Tambah Event&quot; untuk menambah.
             </div>
-            <div className="flex flex-col gap-2 pt-1">
-              <span className="text-xs text-[#666] uppercase tracking-widest">Escape Goes To:</span>
-              <span className="text-white font-black text-2xl uppercase leading-none">MAKASSAR</span>
-              <div className="flex flex-col gap-1 mt-2">
-                <span className="text-[#666] text-xs flex items-center gap-1"><IconPin size={10} /> Balai Manunggal</span>
-                <span className="text-[#666] text-xs flex items-center gap-1"><IconCalendar size={10} /> Sunday, 3 Mei 2025</span>
-                <span className="text-[#666] text-xs flex items-center gap-1"><IconClock size={10} /> 13:00 - 17:00 WITA</span>
-              </div>
-            </div>
-          </div>
-          <EditBadge />
-        </PreviewCard>
+          )}
+        </div>
       </SectionBlock>
 
       <SectionBlock
@@ -509,6 +530,50 @@ function AddButton({ onClick, label }: { onClick: () => void; label: string }) {
   );
 }
 
+function EventRowCard({ item, onEdit, onDelete }: { item: EventRow; onEdit: () => void; onDelete: () => void }) {
+  const statusStyles: Record<string, string> = {
+    upcoming: 'bg-blue-500/15 text-blue-300',
+    live: 'bg-red-500/20 text-red-300',
+    ended: 'bg-white/10 text-[#999]',
+    draft: 'bg-yellow-500/15 text-yellow-300',
+    cancelled: 'bg-white/5 text-[#666]',
+  };
+  return (
+    <div className="group flex items-center gap-3 md:gap-4 bg-[#111] border border-white/8 rounded-xl p-3 md:p-4 hover:border-white/15 transition-colors">
+      <div className="w-12 h-12 md:w-16 md:h-16 bg-white/5 rounded-xl overflow-hidden shrink-0">
+        {item.poster_url
+          ? <img src={item.poster_url} alt="" className="w-full h-full object-cover" />
+          : <div className="w-full h-full flex items-center justify-center text-[#333]"><IconImage /></div>
+        }
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-white text-sm font-semibold truncate">{item.title}</p>
+          <span className={`text-[10px] uppercase font-bold px-2 py-0.5 rounded-md ${statusStyles[item.status] || 'bg-white/10 text-[#999]'}`}>
+            {item.status}
+          </span>
+          {item.is_featured && (
+            <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-md bg-[#DA393C]/20 text-[#DA393C]">
+              Featured
+            </span>
+          )}
+        </div>
+        <p className="text-[#555] text-xs mt-1 truncate">
+          {item.location || '-'} • {item.type}
+        </p>
+      </div>
+      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+        <button onClick={onEdit} className="bg-white/8 hover:bg-white/12 text-white text-xs px-2.5 md:px-3 py-1.5 rounded-lg transition-colors">Edit</button>
+        <button onClick={onDelete} className="bg-red-900/30 hover:bg-red-900/50 text-red-400 text-xs px-2 md:px-2.5 py-1.5 rounded-lg transition-colors">
+          <svg width="11" height="11" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+            <polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14H6L5 6" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function MerchCard({ item, onEdit, onDelete }: { item: MerchItem; onEdit: () => void; onDelete: () => void }) {
   return (
     <div className="group flex flex-col gap-2 bg-[#111] border border-white/8 rounded-xl overflow-hidden hover:border-white/15 transition-colors">
@@ -585,32 +650,6 @@ function IconImage() {
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <circle cx="8.5" cy="8.5" r="1.5" />
       <polyline points="21 15 16 10 5 21" />
-    </svg>
-  );
-}
-
-function IconPin({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" /><circle cx="12" cy="10" r="3" />
-    </svg>
-  );
-}
-
-function IconCalendar({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-      <rect x="3" y="4" width="18" height="18" rx="2" />
-      <line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
-
-function IconClock({ size = 14 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" />
     </svg>
   );
 }

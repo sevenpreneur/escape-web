@@ -2,15 +2,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { uploadToStorage } from '@/lib/storage';
 import { ModalWrapper, ModalFooter, Field, FileButton } from './hero-event-modal';
-import { getMerchandiseItemAdmin, saveMerchandiseItem } from '@/app/admin/data-actions';
+import { useTRPCClient } from '@/trpc/client';
 
 interface MerchandiseItem {
   id?: string;
-  foto_url?: string;
-  nama_produk?: string;
-  kategori?: string;
-  harga?: string;
-  order_index?: number;
+  foto_url?: string | null;
+  nama_produk?: string | null;
+  kategori?: string | null;
+  harga?: string | null;
+  order_index?: number | null;
 }
 
 interface Props {
@@ -22,6 +22,7 @@ interface Props {
 const KATEGORI_OPTIONS = ['T-shirt', 'Hoodie', 'Outer', 'Merchandise', 'Tote Bag', 'Sticker'];
 
 export default function MerchandiseModal({ itemId, onClose, onSaved }: Props) {
+  const trpcClient = useTRPCClient();
   const [data, setData] = useState<MerchandiseItem>({});
   const [loading, setLoading] = useState(!!itemId);
   const [saving, setSaving] = useState(false);
@@ -31,11 +32,11 @@ export default function MerchandiseModal({ itemId, onClose, onSaved }: Props) {
 
   useEffect(() => {
     if (!itemId) return;
-    getMerchandiseItemAdmin(itemId).then((row) => {
+    trpcClient.read.merchandise.query({ id: itemId }).then((row) => {
       if (row) { setData(row); setPreview(row.foto_url || null); }
       setLoading(false);
     });
-  }, [itemId]);
+  }, [itemId, trpcClient]);
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -52,9 +53,19 @@ export default function MerchandiseModal({ itemId, onClose, onSaved }: Props) {
       if (url) fotoUrl = url;
     }
 
-    const payload = { ...data, foto_url: fotoUrl };
     try {
-      await saveMerchandiseItem(itemId, payload);
+      const payload = {
+        foto_url: fotoUrl ?? null,
+        nama_produk: data.nama_produk ?? null,
+        kategori: data.kategori ?? null,
+        harga: data.harga ?? null,
+        order_index: data.order_index ?? 0,
+      };
+      if (itemId) {
+        await trpcClient.update.merchandise.mutate({ ...payload, id: itemId });
+      } else {
+        await trpcClient.create.merchandise.mutate(payload);
+      }
       onSaved?.();
       onClose();
     } catch (err) {

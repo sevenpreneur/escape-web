@@ -1,20 +1,24 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import { uploadToStorage } from '@/lib/storage';
-import { getHeroEventDataAdmin, saveHeroEventData } from '@/app/admin/data-actions';
+import { useTRPCClient } from '@/trpc/client';
+import type { RouterOutputs } from '@/trpc/routers/_app';
+
+type EventOption = RouterOutputs['list']['events'][number];
 
 interface HeroEventData {
   id?: number;
   page_context: string;
-  background_photo_url?: string;
-  teks_logo?: string;
-  teks_judul?: string;
-  png_image_url?: string;
-  teks_detail?: string;
-  button1_text?: string;
-  button1_url?: string;
-  button2_text?: string;
-  button2_url?: string;
+  event_id?: string | null;
+  background_photo_url?: string | null;
+  teks_logo?: string | null;
+  teks_judul?: string | null;
+  png_image_url?: string | null;
+  teks_detail?: string | null;
+  button1_text?: string | null;
+  button1_url?: string | null;
+  button2_text?: string | null;
+  button2_url?: string | null;
 }
 
 interface Props {
@@ -25,7 +29,9 @@ interface Props {
 }
 
 export default function HeroEventModal({ pageContext, title, onClose, onSaved }: Props) {
+  const trpcClient = useTRPCClient();
   const [data, setData] = useState<HeroEventData>({ page_context: pageContext });
+  const [events, setEvents] = useState<EventOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [bgPreview, setBgPreview] = useState<string | null>(null);
@@ -37,7 +43,11 @@ export default function HeroEventModal({ pageContext, title, onClose, onSaved }:
 
   useEffect(() => {
     async function load() {
-      const row = await getHeroEventDataAdmin(pageContext);
+      const [row, eventList] = await Promise.all([
+        trpcClient.read.hero.query({ pageContext }),
+        trpcClient.list.events.query(),
+      ]);
+      setEvents(eventList);
       if (row) {
         setData(row);
         setBgPreview(row.background_photo_url || null);
@@ -46,7 +56,7 @@ export default function HeroEventModal({ pageContext, title, onClose, onSaved }:
       setLoading(false);
     }
     load();
-  }, [pageContext]);
+  }, [pageContext, trpcClient]);
 
   const handleBgFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -83,7 +93,11 @@ export default function HeroEventModal({ pageContext, title, onClose, onSaved }:
     };
 
     try {
-      await saveHeroEventData(payload);
+      if (data.id) {
+        await trpcClient.update.hero.mutate(payload);
+      } else {
+        await trpcClient.create.hero.mutate(payload);
+      }
       onSaved?.();
       onClose();
     } catch (err) {
@@ -102,6 +116,28 @@ export default function HeroEventModal({ pageContext, title, onClose, onSaved }:
         <div className="flex items-center justify-center py-20 text-[#666] text-sm">Loading...</div>
       ) : (
         <div className="flex flex-col gap-6 md:gap-8">
+          {/* Linked Event (FK to events) */}
+          <div className="flex flex-col gap-2">
+            <label className="text-[#999] text-xs font-semibold tracking-wider uppercase">
+              LINKED EVENT (OPTIONAL)
+            </label>
+            <select
+              value={data.event_id || ''}
+              onChange={e => setData(prev => ({ ...prev, event_id: e.target.value || null }))}
+              className="w-full bg-[#1a1a1a] border border-white/10 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-white/25 transition-colors"
+            >
+              <option value="">— Tidak terhubung ke event —</option>
+              {events.map(ev => (
+                <option key={ev.id} value={ev.id}>
+                  {ev.title} ({ev.status})
+                </option>
+              ))}
+            </select>
+            <p className="text-[#666] text-xs">
+              Poster &amp; tombol CTA event akan dipakai sebagai fallback jika field hero kosong.
+            </p>
+          </div>
+
           {/* Background Photo */}
           <Section label="BACKGROUND FOTO (1440X900)">
             <div className="flex flex-col sm:flex-row items-start gap-4 sm:gap-5">

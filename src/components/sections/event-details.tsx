@@ -1,18 +1,18 @@
 import Image from "next/image";
-import { getEventDetailData } from "@/lib/queries";
+import { getFeaturedEvent, formatEventDate, formatEventTimeRange } from "@/lib/queries";
 
 export default async function EventDetailSection() {
-  const data = await getEventDetailData();
+  const event = await getFeaturedEvent();
 
-  const posterUrl = data?.poster_event_url || '/images/event.png';
-  const judulEvent = data?.judul_event || 'BALAI MANUNGGAL';
-  const deskripsi = data?.deskripsi || 'Escape Room Live hadir di Balai Manunggal, Makassar — venue megah yang siap menjadi saksi percakapan paling berkesan tahun ini. Cek jadwal, pilih kursimu, dan bersiaplah untuk hadir langsung.';
-  const lokasi = data?.lokasi || 'Balai M Yusuf';
-  const tanggal = data?.tanggal || 'Sunday, 3 May 2026';
-  const waktu = data?.waktu || '13:00 - 17:00 WITA';
-  const kapasitas = data?.kapasitas || '1000+';
-  const teksButton = data?.teks_button || 'Buy Now!';
-  const urlButton = data?.url_button || 'https://drsn.me/escapemakassar2026';
+  const posterUrl = event?.poster_url || '/images/event.png';
+  const judulEvent = event?.title || 'BALAI MANUNGGAL';
+  const deskripsi = event?.description || 'Escape Room Live hadir di Balai Manunggal, Makassar — venue megah yang siap menjadi saksi percakapan paling berkesan tahun ini. Cek jadwal, pilih kursimu, dan bersiaplah untuk hadir langsung.';
+  const lokasi = event?.location || 'Balai M Yusuf';
+  const tanggal = event?.start_at ? formatEventDate(event.start_at, event.timezone) : 'Sunday, 3 May 2026';
+  const waktu = event?.start_at ? formatEventTimeRange(event.start_at, event.end_at, event.timezone) : '13:00 - 17:00 WITA';
+  const kapasitas = event?.capacity ? `${event.capacity}+` : '1000+';
+  const teksButton = 'Buy Ticket';
+  const urlButton = event?.cta_url || 'https://drsn.me/escapemakassar2026';
 
   return (
     <section id="detail" className="bg-black py-16 md:py-20 lg:py-24">

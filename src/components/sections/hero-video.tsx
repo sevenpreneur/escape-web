@@ -14,7 +14,7 @@ export default async function HeroVideo() {
   // the offline hero too.
   const pngUrl = dashboardData?.png_image_url || null;
   const button1Text = dashboardData?.button1_text || 'Buy Ticket';
-  const button1Url = dashboardData?.button1_url || 'https://drsn.me/escapemakassar2026';
+  const button1Url = dashboardData?.button1_url || dashboardData?.event_cta_url || 'https://drsn.me/escapemakassar2026';
 
   return (
     <section className="relative w-full overflow-hidden bg-black h-[75vh] sm:h-[80vh] md:aspect-video md:h-auto">
