@@ -23,7 +23,7 @@ import HeroEventModal from "../modals/hero-event-modal";
 
 type Modal =
   | { type: "event"; id?: string }
-  | { type: "hero"; context: "dashboard" | "offline" }
+  | { type: "hero" }
   | null;
 
 function eventDate(date: string, timezone: string) {
@@ -56,10 +56,9 @@ export default function EventsManager() {
     void queryClient.invalidateQueries({
       queryKey: trpc.list.events.queryKey(),
     });
-    for (const pageContext of ["dashboard", "offline"])
-      void queryClient.invalidateQueries({
-        queryKey: trpc.read.hero.queryKey({ pageContext }),
-      });
+    void queryClient.invalidateQueries({
+      queryKey: trpc.read.hero.queryKey({ pageContext: "dashboard" }),
+    });
   }
   const remove = useMutation(
     trpc.delete.event.mutationOptions({
@@ -79,7 +78,7 @@ export default function EventsManager() {
     <>
       <PageHeading
         title="Event & Hero"
-        description="Kelola jadwal event serta tampilan hero di beranda dan halaman Offline."
+        description="Kelola jadwal event serta tampilan hero beranda (logo dan tombol ikut dipakai di halaman Offline)."
         action={
           <AdminButton
             variant="primary"
@@ -92,22 +91,13 @@ export default function EventsManager() {
       />
       <section className="mb-9" aria-label="Hero event">
         <SectionHeading title="Hero event" />
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <HeroPreview
-            context="dashboard"
-            title="Hero beranda"
-            path="/"
-            events={events}
-            onEdit={() => setModal({ type: "hero", context: "dashboard" })}
-          />
-          <HeroPreview
-            context="offline"
-            title="Hero halaman Offline"
-            path="/offline"
-            events={events}
-            onEdit={() => setModal({ type: "hero", context: "offline" })}
-          />
-        </div>
+        <HeroPreview
+          context="dashboard"
+          title="Hero beranda"
+          path="/"
+          events={events}
+          onEdit={() => setModal({ type: "hero" })}
+        />
       </section>
       <section aria-label="Daftar event">
         <SectionHeading title="Daftar event" count={query.data?.length} />
@@ -226,12 +216,8 @@ export default function EventsManager() {
       )}
       {modal?.type === "hero" && (
         <HeroEventModal
-          pageContext={modal.context}
-          title={
-            modal.context === "dashboard"
-              ? "Edit hero beranda"
-              : "Edit hero halaman Offline"
-          }
+          pageContext="dashboard"
+          title="Edit hero beranda"
           onClose={() => setModal(null)}
           onSaved={saved}
         />
