@@ -7,7 +7,7 @@ Instructions for coding agents working in this repo. Read this before making cha
 Escape Web is the official marketing site and lightweight `/admin` CMS for **Escape** (offline podcast events, online YouTube episodes/playlists, and official merchandise).
 
 - **Public pages:** `/` (homepage), `/offline` (offline events & past events), `/online` (online hero, YouTube playlists, Spotify banner), `/merchandise`, `/about`.
-- **Admin CMS:** `/admin` (login) and `/admin/dashboard` (manage hero banners, events, merchandise, playlists, and promotional banner).
+- **Admin CMS:** `/admin` (login); `/admin/dashboard` redirects to `/admin/dashboard/events` (events and homepage/offline heroes), with separate `/admin/dashboard/merchandise` and `/admin/dashboard/online` pages (online hero, playlists, Spotify banner).
 
 ## Stack
 
@@ -46,6 +46,7 @@ Escape Web is the official marketing site and lightweight `/admin` CMS for **Esc
 | `src/app/admin/actions.ts` | Admin login/logout Server Actions (`admin_users` allowlist + Neon Auth session cookies) |
 | `src/components/sections/` | Server & client page sections for public routes |
 | `src/components/admin/` | Admin dashboard shell (`admin-shell.tsx`) and CRUD modals (`modals/`) |
+| `src/components/admin/pages/` | Separate event, merchandise, and online CMS managers; shared controls and CMS-scoped styles live alongside the shell |
 
 ## Database
 
@@ -68,3 +69,4 @@ Escape Web is the official marketing site and lightweight `/admin` CMS for **Esc
 - Map procedures by CRUDL action, following `Documents/sevenpreneur`: `create.event`, `read.event`, `update.event`, `delete.event`, `list.events`. Keep create/update separate and update CMS query keys when renaming procedures.
 - Access the database through the `prisma` singleton (`src/lib/db.ts` or `ctx.prisma` in tRPC procedures). If raw SQL is ever needed, use Prisma's tagged template `$queryRaw` — never interpolate user input into SQL strings.
 - Keep fallback values in public section components so pages render cleanly even if a DB row has nullable fields unset.
+- Event slugs are automatic server-generated values. Do not expose them in CMS forms; preserve existing slugs on updates and handle duplicate titles on creation.

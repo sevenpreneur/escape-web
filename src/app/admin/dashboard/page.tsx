@@ -1,5 +1,5 @@
-import AdminShell from '@/components/admin/admin-shell';
+import { redirect } from "next/navigation";
 
 export default function AdminDashboard() {
-  return <AdminShell />;
+  redirect("/admin/dashboard/events");
 }

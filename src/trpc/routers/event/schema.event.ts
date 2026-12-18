@@ -3,7 +3,6 @@ import { z } from "zod";
 export const eventIdSchema = z.object({ id: z.string().uuid() });
 
 const eventFieldsSchema = z.object({
-  slug: z.string().optional(),
   title: z.string().trim().min(1),
   category: z.string().nullable().optional(),
   type: z.enum(["offline", "online", "hybrid"]),
@@ -21,21 +20,33 @@ const eventFieldsSchema = z.object({
 
 const validTimeRange = (input: z.infer<typeof eventFieldsSchema>) =>
   !input.end_at || new Date(input.end_at) >= new Date(input.start_at);
-const timeRangeError = { message: "End time must be after start time.", path: ["end_at"] };
+const timeRangeError = {
+  message: "End time must be after start time.",
+  path: ["end_at"],
+};
 
-export const createEventSchema = eventFieldsSchema.refine(validTimeRange, timeRangeError);
+export const createEventSchema = eventFieldsSchema.refine(
+  validTimeRange,
+  timeRangeError,
+);
 export const updateEventSchema = eventFieldsSchema
   .extend({ id: z.string().uuid() })
   .refine(validTimeRange, timeRangeError);
 
-function slugify(text: string): string {
-  return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
-    || `event-${Date.now()}`;
+export function eventSlugBase(title: string): string {
+  return (
+    title
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "event"
+  );
 }
 
 export function eventData(input: z.infer<typeof createEventSchema>) {
   return {
-    slug: slugify(input.slug?.trim() || input.title),
     title: input.title,
     category: input.category || null,
     type: input.type,
