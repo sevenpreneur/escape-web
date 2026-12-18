@@ -31,8 +31,8 @@ export default function AdminForbidden({
   return (
     <div className="min-h-dvh bg-[#0e0f12] text-[#f4f4f5] flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#30333c] bg-[#16181d] p-8 text-center shadow-2xl">
-        <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-[#663036] bg-[#382024]">
-          <LogoIcon width="28" height="28" fill="#f27b80" />
+        <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/5">
+          <LogoIcon width="28" height="28" fill="white" />
         </div>
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#f27b80]">
           403 · Akses Terbatas

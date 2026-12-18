@@ -103,7 +103,7 @@ export default function AdminShell({
           className="mb-12 flex items-center gap-3 px-2"
           aria-label="Escape CMS"
         >
-          <LogoIcon width="34" height="34" fill="#f27b80" />
+          <LogoIcon width="34" height="34" fill="white" />
           <span>
             <span className="block text-base font-semibold tracking-wide">
               ESCAPE<span className="cms-muted ml-2 font-normal">CMS</span>
@@ -141,7 +141,7 @@ export default function AdminShell({
               href="/admin/dashboard/events"
               className="flex items-center gap-2.5"
             >
-              <LogoIcon width="26" height="26" fill="#f27b80" />
+              <LogoIcon width="26" height="26" fill="white" />
               <span className="text-sm font-semibold tracking-wide">
                 ESCAPE CMS
               </span>

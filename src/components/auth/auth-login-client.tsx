@@ -207,7 +207,7 @@ export default function AuthLoginClient({
           href="/"
           className="relative z-10 inline-flex w-fit items-center gap-3"
         >
-          <LogoIcon width="34" height="34" fill="#f27b80" />
+          <LogoIcon width="34" height="34" fill="white" />
           <span className="text-lg font-bold tracking-[0.2em] uppercase text-[#fcfae1]">
             Escape
           </span>
@@ -237,10 +237,10 @@ export default function AuthLoginClient({
           <div className="mb-8 flex flex-col items-center text-center">
             <Link
               href="/"
-              className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-[#663036] bg-[#382024]"
+              className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-white/15 bg-white/5"
               aria-label="Escape Beranda"
             >
-              <LogoIcon width="28" height="28" fill="#f27b80" />
+              <LogoIcon width="28" height="28" fill="white" />
             </Link>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               Masuk ke Escape
