@@ -20,6 +20,8 @@ with the original product UUIDs. Neither migration overwrites existing catalog
 entries on a repeated run. Existing admin UUIDs are preserved. Migration 003
 creates `public.users` with `user_role_enum` (`'user'`, `'admin'`), copies
 existing `admin_users` rows as admins, and seeds initial admin accounts.
+Migration 004 creates `public.tokens` to store issued 365-day JWT session
+tokens for server-side validation and logout revocation.
 
 The old `event_detail_data` and `merchandise` tables are retained untouched as
 archives and for compatibility with older deployments. The current application

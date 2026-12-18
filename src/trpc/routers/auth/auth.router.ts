@@ -4,7 +4,10 @@ import {
   verifyGoogleAccessToken,
   verifyGoogleAuthCode,
 } from "@/lib/auth/google";
-import { signSessionJwt } from "@/lib/auth/jwt";
+import {
+  SESSION_DURATION_SECONDS,
+  signSessionJwt,
+} from "@/lib/auth/jwt";
 import {
   createTRPCRouter,
   loggedInProcedure,
@@ -82,6 +85,19 @@ export const authRouter = createTRPCRouter({
         name: user.full_name,
       });
 
+      const expiresAt = new Date(
+        now.getTime() + SESSION_DURATION_SECONDS * 1000
+      );
+
+      await ctx.prisma.tokens.create({
+        data: {
+          user_id: user.id,
+          token,
+          is_active: true,
+          expires_at: expiresAt,
+        },
+      });
+
       return {
         token,
         user: {
@@ -101,7 +117,21 @@ export const authRouter = createTRPCRouter({
     };
   }),
 
-  logout: publicProcedure.mutation(() => {
-    return { success: true };
-  }),
+  logout: publicProcedure
+    .input(
+      z
+        .object({
+          token: z.string().trim().min(1).optional(),
+        })
+        .optional()
+    )
+    .mutation(async ({ ctx, input }) => {
+      const targetToken = input?.token || ctx.token;
+      if (targetToken) {
+        await ctx.prisma.tokens.deleteMany({
+          where: { token: targetToken },
+        });
+      }
+      return { success: true };
+    }),
 });

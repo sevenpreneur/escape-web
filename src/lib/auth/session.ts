@@ -45,7 +45,7 @@ export async function getSessionTokenFromCookies(): Promise<string | null> {
 }
 
 /**
- * Resolves and validates a JWT against the database (`public.users`).
+ * Resolves and validates a JWT against `public.tokens` and `public.users`.
  * Wrapped in React `cache()` to deduplicate lookups within a single server render.
  */
 export const getUserFromJwtToken = cache(
@@ -55,25 +55,44 @@ export const getUserFromJwtToken = cache(
       return null;
     }
 
-    const user = await prisma.users.findUnique({
-      where: { id: payload.sub },
+    const tokenRecord = await prisma.tokens.findUnique({
+      where: { token },
       select: {
-        id: true,
-        email: true,
-        full_name: true,
-        avatar_url: true,
-        role: true,
         is_active: true,
+        expires_at: true,
+        user: {
+          select: {
+            id: true,
+            email: true,
+            full_name: true,
+            avatar_url: true,
+            role: true,
+            is_active: true,
+          },
+        },
       },
     });
 
-    if (!user || !user.is_active) {
+    if (
+      !tokenRecord ||
+      !tokenRecord.is_active ||
+      tokenRecord.expires_at <= new Date() ||
+      tokenRecord.user.id !== payload.sub ||
+      !tokenRecord.user.is_active
+    ) {
       return null;
     }
 
-    return user;
+    return tokenRecord.user;
   }
 );
+
+export async function revokeSessionToken(token: string): Promise<void> {
+  if (!token) return;
+  await prisma.tokens.deleteMany({
+    where: { token },
+  });
+}
 
 export async function getCurrentSessionUser(): Promise<SessionUser | null> {
   const token = await getSessionTokenFromCookies();

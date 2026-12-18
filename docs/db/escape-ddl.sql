@@ -49,6 +49,17 @@ CREATE TABLE users (
   updated_at     TIMESTAMPTZ     NOT NULL     DEFAULT now()
 );
 
+-- Issued JWT session tokens (enables server-side validation and logout revocation)
+
+CREATE TABLE tokens (
+  id          SERIAL       PRIMARY KEY,
+  user_id     UUID         NOT NULL,
+  token       TEXT         NOT NULL,
+  is_active   BOOLEAN      NOT NULL  DEFAULT TRUE,
+  expires_at  TIMESTAMPTZ  NOT NULL,
+  created_at  TIMESTAMPTZ  NOT NULL  DEFAULT now()
+);
+
 -- Events catalog (replaces the singleton event_detail_data table and hardcoded past events)
 
 CREATE TABLE events (
@@ -135,6 +146,15 @@ ALTER TABLE users
   ADD CONSTRAINT users_email_key
   UNIQUE (email);
 
+ALTER TABLE tokens
+  ADD CONSTRAINT tokens_token_key
+  UNIQUE (token);
+
+ALTER TABLE tokens
+  ADD CONSTRAINT tokens_user_id_fkey
+  FOREIGN KEY (user_id) REFERENCES users (id)
+  ON DELETE CASCADE;
+
 ALTER TABLE events
   ADD CONSTRAINT events_slug_key
   UNIQUE (slug);
@@ -163,6 +183,9 @@ ALTER TABLE hero_event_data
 CREATE INDEX users_role_idx
   ON users (role);
 
+CREATE INDEX tokens_user_id_idx
+  ON tokens (user_id);
+
 CREATE INDEX events_status_start_at_idx
   ON events (status, start_at DESC);
 
@@ -179,6 +202,7 @@ CREATE INDEX hero_event_data_event_id_idx
 ------------------------
 
 ALTER TABLE users DISABLE ROW LEVEL SECURITY;
+ALTER TABLE tokens DISABLE ROW LEVEL SECURITY;
 ALTER TABLE events DISABLE ROW LEVEL SECURITY;
 ALTER TABLE hero_event_data DISABLE ROW LEVEL SECURITY;
 ALTER TABLE merchandise_items DISABLE ROW LEVEL SECURITY;

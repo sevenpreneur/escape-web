@@ -3,18 +3,20 @@
 -- original rows needed by older deployments. Safe to run more than once.
 BEGIN;
 
-ALTER TABLE public.admin_users ALTER COLUMN created_at SET DEFAULT now();
-
 -- Constraints --
 DO $$
 BEGIN
-  IF NOT EXISTS (
-    SELECT 1 FROM pg_constraint
-    WHERE conrelid = 'public.admin_users'::regclass
-      AND conname = 'admin_users_email_key'
-  ) THEN
-    ALTER TABLE public.admin_users
-      ADD CONSTRAINT admin_users_email_key UNIQUE (email);
+  IF to_regclass('public.admin_users') IS NOT NULL THEN
+    ALTER TABLE public.admin_users ALTER COLUMN created_at SET DEFAULT now();
+
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_constraint
+      WHERE conrelid = 'public.admin_users'::regclass
+        AND conname = 'admin_users_email_key'
+    ) THEN
+      ALTER TABLE public.admin_users
+        ADD CONSTRAINT admin_users_email_key UNIQUE (email);
+    END IF;
   END IF;
 END $$;
 

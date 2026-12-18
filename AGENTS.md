@@ -15,7 +15,7 @@ Escape Web is the official marketing site and lightweight `/admin` CMS for **Esc
 - **Backend / API:** **tRPC v11** (`@trpc/server`, `@trpc/client`, `@trpc/tanstack-react-query`) + **TanStack React Query** + **Zod** (`/api/trpc/[trpc]`)
 - **Styling:** Tailwind CSS v4 (`@tailwindcss/postcss`)
 - **Database / ORM:** PostgreSQL on **Neon** via **Prisma v7** (`prisma/schema.prisma`, `@prisma/adapter-pg` + `pg.Pool` singleton in `src/lib/db.ts`, generated pure-TS client in `src/generated/prisma`)
-- **Auth:** Application-level **Google OAuth** (`@react-oauth/google` + `/api/auth/callback/google`) issuing 365-day **JWT** (`jose`) stored in HTTP-only `session_token` cookies, backed by `public.users` (`role`: `user` | `admin`)
+- **Auth:** Application-level **Google OAuth** (`@react-oauth/google` + `/api/auth/callback/google`) issuing 365-day **JWT** (`jose`) stored in HTTP-only `session_token` cookies and persisted in `public.tokens`, backed by `public.users` (`role`: `user` | `admin`)
 - **Media storage:** **Cloudflare R2** (presigned `PUT` URLs via `aws4fetch` in `src/lib/r2.ts`), served publicly through `cdn.sevenpreneur.com` (`src/lib/cdn.ts`)
 
 ## Running locally
@@ -56,7 +56,7 @@ Escape Web is the official marketing site and lightweight `/admin` CMS for **Esc
 - Keep `PRIMARY KEY` inline inside `CREATE TABLE`, and declare all other constraints (`UNIQUE`, `CHECK`, `FOREIGN KEY`) in `ALTER TABLE` blocks under the `-- Constraints --` section.
 - **`events` is the single source of truth for all events** (upcoming, live, ended/past, draft, cancelled; offline/online/hybrid). Do not reintroduce singleton tables like the removed `event_detail_data` or hardcode event lists in components.
 - **`hero_event_data` links to `events` via `event_id` (`ON DELETE SET NULL`).** Hero text/image fields act as display overrides per `page_context` (`dashboard`, `offline`, `online`), falling back to the linked event's `poster_url` and `cta_url` when left blank.
-- Application users live in `public.users` with `role` (`'user'` | `'admin'`) and `is_active`. Only active users with `role = 'admin'` can access `/admin` and admin tRPC procedures.
+- Application users live in `public.users` with `role` (`'user'` | `'admin'`) and `is_active`, and issued 365-day JWTs are tracked in `public.tokens` (`ON DELETE CASCADE`) for server-side validation and logout revocation. Only active users with `role = 'admin'` and an active token row can access `/admin` and admin tRPC procedures.
 
 ## Media storage
 

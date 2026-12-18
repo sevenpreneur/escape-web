@@ -40,6 +40,7 @@ export async function signSessionJwt(
     .setProtectedHeader({ alg: "HS256" })
     .setIssuer(JWT_ISSUER)
     .setSubject(payload.sub)
+    .setJti(crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime(SESSION_DURATION_JWT)
     .sign(secret);

@@ -46,7 +46,7 @@ export async function createTRPCContext(opts?: CreateTRPCContextOptions) {
     ? await getUserFromJwtToken(token)
     : null;
 
-  return { prisma, user };
+  return { prisma, user, token };
 }
 
 export type TRPCContext = Awaited<ReturnType<typeof createTRPCContext>>;

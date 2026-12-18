@@ -8,17 +8,17 @@ Shared input schemas and field mappings live in `schema.<feature>.ts`.
 ## Admin CMS
 
 All endpoints below use `adminProcedure`: a valid application JWT (from the
-`session_token` cookie or `Authorization: Bearer <token>` header) belonging to
-an active `public.users` row with `role = 'admin'` is required. C/U/D are
-mutations; R/L are queries.
+`session_token` cookie or `Authorization: Bearer <token>` header) backed by an
+active row in `public.tokens` and belonging to an active `public.users` row
+with `role = 'admin'` is required. C/U/D are mutations; R/L are queries.
 
 ## Auth
 
 | Endpoint | Procedure | Purpose |
 | --- | --- | --- |
-| `auth.login` | `publicProcedure` (mutation) | Verify Google OAuth code/token, upsert `public.users`, issue 365-day JWT |
+| `auth.login` | `publicProcedure` (mutation) | Verify Google OAuth code/token, upsert `public.users`, issue 365-day JWT, store in `public.tokens` |
 | `auth.checkSession` | `loggedInProcedure` (query) | Return current JWT-authenticated user |
-| `auth.logout` | `publicProcedure` (mutation) | Stateless logout acknowledgement (cookie cleared by `/api/auth/logout`) |
+| `auth.logout` | `publicProcedure` (mutation) | Delete the session token from `public.tokens` (cookie cleared by `/api/auth/logout`) |
 
 | Resource | Create | Read | Update | Delete | List |
 | --- | --- | --- | --- | --- | --- |
