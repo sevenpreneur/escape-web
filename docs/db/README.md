@@ -1,7 +1,7 @@
 # Database setup and migrations
 
 Use `.env` or `.env.local` for local credentials. `DATABASE_URL` is the pooled
-application connection; `DATABASE_URL_UNPOOLED` is the direct connection used by
+application connection; `DIRECT_URL` is the direct connection used by
 Prisma and the SQL scripts. Existing process environment values take precedence.
 
 For an existing Escape database, run `npm run db:migrate`. The runner applies
@@ -17,7 +17,9 @@ Migration 001 copies Indonesian legacy event dates and times into `events`,
 including the existing Surabaya event, then links the hero records. Migration
 002 adds the admin email uniqueness constraint and copies legacy merchandise
 with the original product UUIDs. Neither migration overwrites existing catalog
-entries on a repeated run. Existing admin UUIDs are preserved.
+entries on a repeated run. Existing admin UUIDs are preserved. Migration 003
+creates `public.users` with `user_role_enum` (`'user'`, `'admin'`), copies
+existing `admin_users` rows as admins, and seeds initial admin accounts.
 
 The old `event_detail_data` and `merchandise` tables are retained untouched as
 archives and for compatibility with older deployments. The current application

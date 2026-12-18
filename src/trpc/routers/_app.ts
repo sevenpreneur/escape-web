@@ -1,5 +1,6 @@
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 import { createTRPCRouter } from "../init";
+import { authRouter } from "./auth/auth.router";
 import { createRouter } from "./create";
 import { readRouter } from "./read";
 import { updateRouter } from "./update";
@@ -7,6 +8,7 @@ import { deleteRouter } from "./delete";
 import { listRouter } from "./list";
 
 export const appRouter = createTRPCRouter({
+  auth: authRouter,
   create: createRouter,
   read: readRouter,
   update: updateRouter,

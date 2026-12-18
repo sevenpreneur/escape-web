@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import LogoIcon from "@/components/icons/logo";
-import { logoutAdmin } from "@/app/admin/actions";
+import type { SessionUser } from "@/lib/auth/session";
 import { AdminIcon, type AdminIconName } from "./admin-ui";
 import "./admin.css";
 
@@ -38,7 +38,13 @@ const navigation: {
   },
 ];
 
-export default function AdminShell({ children }: { children: ReactNode }) {
+export default function AdminShell({
+  children,
+  user,
+}: {
+  children: ReactNode;
+  user: SessionUser;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
@@ -46,18 +52,18 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const active =
     navigation.find((item) => pathname.startsWith(item.href)) || navigation[0];
 
-  useEffect(() => {
-    if (localStorage.getItem("escape_admin_auth") !== "true")
-      router.replace("/admin");
-  }, [router]);
-
   async function signOut() {
     setSigningOut(true);
+    setError(null);
     try {
-      await logoutAdmin();
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) {
+        throw new Error("Logout failed");
+      }
       localStorage.removeItem("escape_admin_auth");
       localStorage.removeItem("escape_admin_email");
-      router.replace("/admin");
+      router.replace("/auth/login");
+      router.refresh();
     } catch {
       setError("Belum berhasil keluar. Silakan coba lagi.");
       setSigningOut(false);
@@ -113,12 +119,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         </nav>
         <div className="mt-auto space-y-5 pt-10">
           <div className="cms-card p-4">
-            <p className="text-sm font-medium">
-              Satu tempat untuk setiap konten.
-            </p>
-            <p className="cms-muted mt-2 text-xs leading-relaxed">
-              Pilih halaman, ubah konten, lalu simpan melalui formulir.
-            </p>
+            <p className="truncate text-sm font-medium">{user.full_name}</p>
+            <p className="cms-muted mt-1 truncate text-xs">{user.email}</p>
+            <span className="cms-badge mt-2.5">Admin</span>
           </div>
           <button
             type="button"
@@ -127,7 +130,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm text-zinc-300 hover:bg-white/5 hover:text-white"
           >
             <AdminIcon name="logout" />
-            {signingOut ? "Keluar?" : "Keluar dari CMS"}
+            {signingOut ? "Keluar..." : "Keluar dari CMS"}
           </button>
         </div>
       </aside>

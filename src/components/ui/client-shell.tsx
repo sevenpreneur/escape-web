@@ -5,12 +5,13 @@ import Footer from './footer';
 
 export default function ClientShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdmin = pathname?.startsWith('/admin');
+  const hideChrome =
+    pathname?.startsWith('/admin') || pathname?.startsWith('/auth');
   return (
     <>
-      {!isAdmin && <Header />}
+      {!hideChrome && <Header />}
       {children}
-      {!isAdmin && <Footer />}
+      {!hideChrome && <Footer />}
     </>
   );
 }
